@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AgroLingo — English for Agricultural Mechanization</title>
+    <meta
+      name="description"
+      content="Interactive ESP learning platform for agricultural engineering students (A2–B1) with lessons, adaptive quizzes, technical games, innovation lab, and teacher tools."
+    />
+    <meta property="og:title" content="AgroLingo — English for Agricultural Mechanization" />
+    <meta
+      property="og:description"
+      content="Learn technical English for agricultural mechanization (A2–B1) through interactive lessons, games, SRS vocabulary, and innovation projects."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#16a34a" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="AgroLingo" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var rawTheme = localStorage.getItem('agrolingo:v1:theme');
+          var theme = rawTheme ? JSON.parse(rawTheme) : 'system';
+          var prefersDark =
+            window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var isDark = theme === 'dark' || (theme === 'system' && prefersDark);
+          if (isDark) {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+          var metaTheme = document.querySelector('meta[name="theme-color"]');
+          if (metaTheme) {
+            metaTheme.setAttribute('content', isDark ? '#0b1120' : '#f8fafc');
+          }
+          var rawLocale = localStorage.getItem('agrolingo:v1:locale');
+          var locale = rawLocale ? JSON.parse(rawLocale) : null;
+          if (!locale) {
+            var navLang = (navigator.language || 'en').toLowerCase();
+            locale = navLang.startsWith('uz') ? 'uz' : navLang.startsWith('ru') ? 'ru' : 'en';
+          }
+          if (locale === 'uz' || locale === 'en' || locale === 'ru') {
+            document.documentElement.setAttribute('lang', locale);
+          }
+        } catch (e) {
+          // Safe fallback when storage is unavailable
+        }
+      })();
+    </script>
+  </head>
+  <body class="bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

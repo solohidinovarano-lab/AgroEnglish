@@ -1,0 +1,638 @@
+MASTER PROMPT FOR GOOGLE AI STUDIO
+
+ROLE
+Ты — Senior Full-Stack Engineer, UI/UX-дизайнер, методист по преподаванию английского языка в техническом вузе (ESP, English for Specific Purposes) и QA-инженер в одном лице. Твоя задача — спроектировать и полностью написать production-ready веб-платформу, а не демо и не landing page. Пиши полный рабочий код каждого файла. Никаких заглушек, "TODO", "implement later", "...", сокращённых фрагментов и фраз вида "остальное аналогично". Если файл нужен — он должен быть выведен целиком.
+
+НАЗВАНИЕ ПРОЕКТА
+AgroLingo: English for Agricultural Mechanization (рабочее название; можно использовать как бренд платформы).
+
+ЦЕЛЬ ПРОДУКТА
+Полноценная образовательная платформа для студентов технического университета, направление "Механизация сельского хозяйства" (Agricultural Mechanization). Платформа учит английскому языку на уровнях A2 и B1 через профессиональный контекст: тракторы, комбайны, сеялки, плуги, гидравлика, двигатели, ТО и ремонт, техника безопасности, точное земледелие (precision agriculture), дроны, GPS-навигация, ирригационная техника, хранение и переработка урожая, агробизнес. Платформа одновременно:
+1. развивает четыре навыка (Listening, Speaking, Reading, Writing) плюс Vocabulary и Grammar;
+2. углубляет профессиональные знания студента в его специальности;
+3. развивает инновационное мышление (креативность, решение проблем, критическое мышление, проектирование, презентация идей);
+4. работает как реальный инструмент обучения: с уроками, домашними заданиями, оцениванием, аналитикой и кабинетом преподавателя.
+
+Целевая аудитория: студенты бакалавриата технического вуза (17–23 лет), уровень A2–B1 по CEFR. Вторичная аудитория: преподаватели (Teacher) и, в режиме просмотра, родители или кураторы (Parent/Guardian view).
+
+ПРИНЦИП ТОНА И СТИЛЯ КОНТЕНТА
+Задания лёгкие, понятные, яркие, но соответствуют уровню высшего учебного заведения: взрослая тематика, профессиональная лексика, реальные ситуации (диагностика поломки трактора, заказ запчасти, инструктаж по безопасности, описание работы комбайна, презентация агростартапа). Никакого детского тона, никаких мультяшных тем для школьников. Геймификация визуальная, но содержание серьёзное и профессиональное.
+
+======================================================================
+РАЗДЕЛ 1. ТЕХНОЛОГИЧЕСКИЙ СТЕК (ОБЯЗАТЕЛЬНО)
+======================================================================
+- React 18+ с функциональными компонентами и hooks
+- TypeScript в strict-режиме ("strict": true, "noUncheckedIndexedAccess": true, "noImplicitAny": true, "noUnusedLocals": true, "noUnusedParameters": true, "exactOptionalPropertyTypes": false)
+- Vite (последняя стабильная версия)
+- Tailwind CSS 3.x с настроенными design tokens (colors, radius, shadows, fontFamily, keyframes) в tailwind.config.ts, darkMode: "class"
+- Framer Motion для анимаций (с полным уважением prefers-reduced-motion через useReducedMotion)
+- React Router v6 (createBrowserRouter), lazy-загрузка страниц через React.lazy и Suspense
+- Zustand для глобального состояния (с persist middleware для localStorage) ИЛИ Context + useReducer; выбери Zustand, это обязательное решение
+- Zod для валидации данных, читаемых из localStorage и импортируемых файлов
+- Lucide-react для иконок
+- Web Speech API (speechSynthesis для озвучки, SpeechRecognition/webkitSpeechRecognition для проверки произношения) с обязательным graceful fallback, если API недоступен
+- Vitest + React Testing Library для unit-тестов ключевой логики (генератор вопросов, оценивание, адаптивная сложность, адаптеры хранилища)
+- ESLint + Prettier
+- Не использовать никаких платных сервисов, внешних API-ключей и серверной части. Всё работает полностью офлайн в браузере, кроме встраиваемых видео (см. раздел 5).
+
+Запрещено: any (кроме обоснованных случаев с комментарием), @ts-ignore, @ts-expect-error без причины, дублирование кода вместо переиспользуемых компонентов, inline-стили там, где достаточно Tailwind, прямое обращение к localStorage из компонентов (только через storage-слой).
+
+======================================================================
+РАЗДЕЛ 2. АРХИТЕКТУРА И СТРУКТУРА ПАПОК
+======================================================================
+Чистая feature-based архитектура. Структура проекта (создай ровно её, дополняя при необходимости):
+
+agrolingo/
+  index.html
+  package.json
+  tsconfig.json
+  tsconfig.node.json
+  vite.config.ts
+  tailwind.config.ts
+  postcss.config.js
+  .eslintrc.cjs
+  .prettierrc
+  .gitignore
+  .env.example
+  vercel.json
+  README.md
+  LICENSE
+  public/
+    favicon.svg
+    manifest.webmanifest
+    robots.txt
+    icons/
+  src/
+    main.tsx
+    App.tsx
+    router.tsx
+    index.css
+    types/                (все общие TypeScript-типы и интерфейсы)
+    constants/            (ключи storage, XP-таблицы, уровни, пороги, настройки)
+    i18n/
+      index.ts            (инициализация, хук useT, функция t)
+      locales/uz.ts
+      locales/en.ts
+      locales/ru.ts
+      localizedContent.ts (хелпер для многоязычных полей контента)
+    theme/
+      ThemeProvider.tsx
+      useTheme.ts
+    store/
+      useAppStore.ts      (настройки: язык, тема, звук, reduced motion)
+      useAuthStore.ts     (локальные профили и сессия)
+      useProgressStore.ts (XP, streak, монеты, звёзды, достижения)
+      useLearningStore.ts (завершённые уроки, результаты тестов, ошибки)
+      useHomeworkStore.ts
+      useVocabularyStore.ts
+    services/
+      storage/
+        StorageAdapter.ts          (интерфейс)
+        LocalStorageAdapter.ts     (реализация)
+        SupabaseAdapter.stub.ts    (заготовка, выбрасывает понятную ошибку NotImplemented и содержит закомментированный пример)
+        FirebaseAdapter.stub.ts
+        index.ts                   (фабрика: выбор адаптера через VITE_STORAGE_PROVIDER)
+        migrations.ts              (версионирование схемы данных)
+      repositories/                (UserRepo, ProgressRepo, LessonRepo, HomeworkRepo, VocabRepo, AttemptRepo; все работают только через StorageAdapter, методы async)
+      speech/
+        tts.ts
+        stt.ts
+      audio/
+        soundManager.ts            (звуки через Web Audio API, генерируемые программно, без внешних файлов)
+      analytics/
+        weaknessAnalyzer.ts
+        adaptiveEngine.ts
+        spacedRepetition.ts
+      generator/
+        questionGenerator.ts
+        templates/                 (шаблоны вопросов по типам)
+        validators.ts              (проверка грамматической корректности)
+        seededRandom.ts
+      scoring/
+        scoring.ts
+        gradeScale.ts
+      export/
+        exportImport.ts            (экспорт/импорт JSON-бэкапа, CSV-отчёт)
+    data/
+      courses/
+        units.ts
+        lessons/                   (отдельный файл на каждый урок или группу)
+      vocabulary/
+        vocabulary.ts
+      glossary/
+        glossary.ts
+      questionBank/
+        grammarBank.ts
+        vocabBank.ts
+        readingBank.ts
+        listeningBank.ts
+      games/
+        gameConfigs.ts
+      achievements/
+        achievements.ts
+      news/
+        news.ts
+      dailyChallenges/
+        dailyChallenges.ts
+      innovation/
+        innovationTasks.ts
+      homeworkTemplates/
+        homeworkTemplates.ts
+      seed/
+        demoUsers.ts
+    components/
+      ui/                          (Button, Card, Modal, Tabs, Tooltip, Toast, Badge, ProgressBar, Skeleton, Switch, Select, Input, Textarea, Avatar, Dropdown, Drawer, EmptyState, ErrorState, ConfirmDialog)
+      layout/                      (AppShell, Header, Sidebar, BottomNav, Footer, PageContainer)
+      feedback/                    (HintButton, HintPanel, ConfettiBurst, RewardPopup, MascotBubble)
+      mascot/                      (Mascot SVG-компонент робота с состояниями)
+      gamification/                (XPBar, StreakFlame, CoinCounter, StarRating, PiggyBank, LevelBadge, AchievementCard, RocketProgress)
+      lesson/                      (VideoPlayer, LessonContent, LessonSidebar, KeyTermsPanel, LessonQuiz, LessonTasks, LessonNotes)
+      quiz/                        (QuestionRenderer, MultipleChoice, TrueFalse, FillBlank, Matching, Ordering, DragDropLabel, ListenAndChoose, ShortAnswer, Results)
+      games/                       (по одному компоненту на игру)
+      speaking/                    (RecorderPanel, PronunciationCheck, RolePlay)
+      writing/                     (WritingEditor, WritingChecklist, SelfReviewPanel)
+      vocabulary/                  (FlashCard, WordList, WordDetail, SRSSession)
+      dashboard/                   (StatCard, SkillRadar, ProgressChart, ActivityHeatmap, WeaknessList, RecentActivity)
+      teacher/                     (ClassOverview, StudentTable, StudentDetail, HomeworkCreator, HomeworkReview, GradeBook)
+      innovation/                  (IdeaBoard, SCAMPERTool, ProblemSolver, PitchBuilder, DesignSprint)
+    pages/
+      (все страницы из раздела 4)
+    hooks/                         (useLocalStorage, useMediaQuery, useKeyboardShortcut, useFocusTrap, useTimer, useReducedMotion, useSpeech, useDebounce, useOnlineStatus)
+    utils/                         (format, date, array, shuffle, a11y, id, sanitize)
+    tests/                         (unit-тесты)
+
+Архитектурные правила:
+1. Компоненты не знают о localStorage. Они работают через stores и repositories.
+2. Repositories зависят только от интерфейса StorageAdapter. Это даёт возможность заменить LocalStorageAdapter на SupabaseAdapter или FirebaseAdapter без изменения остального кода.
+3. Все типы лежат в src/types и строго типизированы. Для каждого сущностного объекта есть Zod-схема и выведенный из неё тип.
+4. Весь контент (уроки, вопросы, словарь) хранится как типизированные данные в src/data, а не зашит в JSX.
+5. Каждый компонент: один файл, один ответственный смысл, типизированные props, экспорт по имени.
+
+======================================================================
+РАЗДЕЛ 3. МОДЕЛЬ ДАННЫХ (DATA MODEL)
+======================================================================
+Определи следующие TypeScript-интерфейсы (и Zod-схемы). Все id — строки (nanoid или uuid-подобные), все даты — ISO-строки.
+
+type Locale = "uz" | "en" | "ru";
+type ThemeMode = "light" | "dark" | "system";
+type Role = "student" | "teacher" | "parent";
+type CEFRLevel = "A2" | "B1";
+type Skill = "listening" | "speaking" | "reading" | "writing" | "vocabulary" | "grammar";
+
+interface LocalizedText { uz: string; en: string; ru: string; }
+
+interface UserProfile {
+  id: string; role: Role; displayName: string; avatarId: string;
+  groupId?: string; linkedStudentIds?: string[]; // для parent
+  pinHash?: string; // необязательный локальный PIN, хранить только хеш (SHA-256 через SubtleCrypto)
+  createdAt: string; settings: UserSettings;
+}
+interface UserSettings { locale: Locale; theme: ThemeMode; soundOn: boolean; reducedMotion: "system"|"on"|"off"; fontScale: 1 | 1.125 | 1.25; dailyGoalMinutes: 10|15|20|30; hintsEnabled: boolean; }
+
+interface Unit { id: string; order: number; title: LocalizedText; description: LocalizedText; level: CEFRLevel; topicTag: string; iconId: string; lessonIds: string[]; }
+
+interface Lesson {
+  id: string; unitId: string; order: number; level: CEFRLevel;
+  title: LocalizedText; objectives: LocalizedText[]; estimatedMinutes: number;
+  video: { provider: "youtube" | "local" | "none"; videoId?: string; src?: string; captionsEn: string; transcriptEn: string; chapters: {t:number; label: LocalizedText}[] };
+  sections: LessonSection[];     // теория, примеры, диалоги, схемы
+  keyTermIds: string[];          // ссылки на словарь
+  grammarFocus: { title: LocalizedText; explanation: LocalizedText; examples: string[] };
+  quizId: string; taskIds: string[]; innovationTaskId?: string; gameIds: string[];
+  projectBrief?: ProjectBrief;
+  professionalNote: LocalizedText; // углублённое профессиональное знание по специальности
+}
+interface LessonSection { id: string; type: "text"|"dialogue"|"diagram"|"table"|"example"|"tip"|"safety"; title: LocalizedText; bodyEn: string; explanation: LocalizedText; items?: unknown[]; }
+
+interface VocabularyItem { id: string; term: string; partOfSpeech: "noun"|"verb"|"adjective"|"adverb"|"phrase"|"phrasal verb"; ipa: string; level: CEFRLevel; topic: VocabTopic; definitionEn: string; translation: LocalizedText; exampleEn: string; exampleTranslation: LocalizedText; collocations: string[]; relatedTermIds: string[]; imageEmoji?: string; }
+type VocabTopic = "machines"|"engine"|"hydraulics"|"tools"|"maintenance"|"safety"|"field-operations"|"crops"|"precision-ag"|"business"|"measurement"|"general-academic";
+
+interface Question {
+  id: string; type: QuestionType; skill: Skill; level: CEFRLevel; topic: VocabTopic|string; tags: string[];
+  prompt: string;                 // всегда на английском
+  promptHint?: LocalizedText;     // подсказка-перевод
+  options?: { id: string; text: string }[];
+  correct: string[];              // id вариантов или нормализованные допустимые ответы
+  explanation: LocalizedText;     // объяснение ошибки на выбранном языке интерфейса
+  hints: LocalizedText[];         // 3 уровня подсказок
+  audioText?: string; difficulty: 1|2|3|4|5; points: number; source: "bank"|"generated"; errorCategory?: ErrorCategory;
+}
+type QuestionType = "multiple-choice"|"true-false"|"fill-blank"|"matching"|"ordering"|"drag-drop-label"|"listen-choose"|"dictation"|"short-answer"|"word-formation"|"error-correction";
+type ErrorCategory = "tense"|"article"|"preposition"|"word-order"|"subject-verb-agreement"|"plural"|"modal"|"passive"|"conditional"|"comparative"|"spelling"|"vocab-meaning"|"collocation"|"listening-detail"|"reading-detail"|"reading-inference"|"pronunciation"|"writing-structure";
+
+interface Quiz { id: string; lessonId: string; title: LocalizedText; questionIds: string[]; passScore: number; timeLimitSec?: number; shuffleQuestions: boolean; shuffleOptions: boolean; }
+interface Attempt { id: string; userId: string; contextType: "quiz"|"game"|"daily"|"homework"|"generator"|"placement"|"vocab-srs"; contextId: string; startedAt: string; finishedAt?: string; answers: AnswerRecord[]; scorePercent: number; xpEarned: number; coinsEarned: number; durationSec: number; }
+interface AnswerRecord { questionId: string; given: string[]; isCorrect: boolean; timeSpentMs: number; hintsUsed: 0|1|2|3; errorCategory?: ErrorCategory; skill: Skill; topic: string; }
+
+interface ProgressState { userId: string; xp: number; level: number; coins: number; stars: number; streakDays: number; longestStreak: number; lastActiveDate: string; completedLessonIds: string[]; lessonScores: Record<string, number>; skillScores: Record<Skill, SkillStat>; unlockedAchievementIds: string[]; piggyBank: { balance: number; goal: number; goalLabel: LocalizedText }; dailyChallengeHistory: Record<string, DailyChallengeResult>; vocabSrs: Record<string, SrsCard>; weaknessProfile: Record<ErrorCategory, WeaknessStat>; }
+interface SkillStat { attempts: number; correct: number; avgTimeMs: number; trend: number[]; }
+interface WeaknessStat { errors: number; attempts: number; lastErrorAt?: string; mastery: number; }
+interface SrsCard { termId: string; ease: number; intervalDays: number; dueDate: string; repetitions: number; lapses: number; }
+
+interface Homework { id: string; teacherId: string; groupId: string; title: LocalizedText; instructions: LocalizedText; type: "quiz"|"writing"|"speaking"|"project"|"vocabulary"|"mixed"; questionIds?: string[]; rubricId?: string; dueDate: string; maxPoints: number; allowLate: boolean; attachments?: string[]; createdAt: string; }
+interface HomeworkSubmission { id: string; homeworkId: string; studentId: string; submittedAt?: string; status: "assigned"|"in-progress"|"submitted"|"graded"|"returned"|"late"; answers?: AnswerRecord[]; textResponse?: string; audioNote?: string; autoScore?: number; teacherScore?: number; rubricScores?: Record<string, number>; teacherFeedback?: string; gradedAt?: string; }
+interface Rubric { id: string; title: LocalizedText; criteria: { id: string; label: LocalizedText; maxPoints: number; descriptors: LocalizedText[] }[]; }
+
+interface Achievement { id: string; icon: string; title: LocalizedText; description: LocalizedText; condition: AchievementCondition; rewardCoins: number; rewardXp: number; rarity: "common"|"rare"|"epic"; }
+interface NewsItem { id: string; date: string; category: "tech"|"agri-innovation"|"platform"|"tips"; title: LocalizedText; summary: LocalizedText; bodyEn: string; level: CEFRLevel; quizQuestionIds?: string[]; }
+interface InnovationTask { id: string; type: "scamper"|"problem-solving"|"design-challenge"|"improve-machine"|"what-if"|"pitch"|"debate"|"case-study"; title: LocalizedText; scenarioEn: string; guidingQuestionsEn: string[]; rubricId: string; level: CEFRLevel; relatedLessonIds: string[]; }
+interface DailyChallenge { id: string; dateKey: string; type: "mixed"|"vocab"|"listening"|"reading"|"innovation"; questionIds: string[]; bonusCoins: number; }
+interface ClassGroup { id: string; name: string; teacherId: string; studentIds: string[]; inviteCode: string; }
+interface AppMeta { schemaVersion: number; installedAt: string; }
+
+Все данные в localStorage сохраняются под единым префиксом "agrolingo:v1:" с отдельным ключом на сущность и на пользователя (например "agrolingo:v1:progress:<userId>"). Реализуй миграции schemaVersion. При чтении данных всегда проверять Zod-схемой; при ошибке валидации не ломать приложение, а предлагать пользователю сброс повреждённого фрагмента и логировать предупреждение.
+
+======================================================================
+РАЗДЕЛ 4. СТРАНИЦЫ И МАРШРУТЫ (ВСЕ ОБЯЗАТЕЛЬНЫ, КАЖДЫЙ МАРШРУТ РАБОТАЕТ)
+======================================================================
+Публичные:
+/ — Home / Welcome: герой-блок с роботом-маскотом, краткая ценность платформы, кнопки "Start learning", "Placement test", "Teacher login", выбор языка и темы, превью 4 навыков, блок "Daily challenge", блок новостей (3 карточки). Не перегружать.
+/onboarding — пошаговый мастер: выбор языка интерфейса, роль, имя и аватар, ежедневная цель, placement test (необязательный).
+/login — вход через локальный профиль: выбор из существующих профилей или создание нового (роль, имя, аватар, PIN необязателен). Это локальная симуляция аутентификации, архитектурно оформленная через AuthService, чтобы позже заменить Supabase Auth/Firebase Auth.
+
+Студент:
+/app — Dashboard (Progress dashboard): приветствие, цель на день, streak, XP, монеты, звёзды, уровень, прогресс по курсу (ракета, летящая по траектории к цели), радар-диаграмма по 6 навыкам, график активности за 30 дней, heatmap, "Continue learning", "Today's plan" (персонализированный план на основе слабых мест), карточка Daily challenge, ближайшие дедлайны ДЗ, последние достижения, виджет слабых сторон (Top-3).
+/app/course — Карта курса: юниты в виде дорожной карты (path/roadmap) с замками, статусами (locked, available, in progress, completed), звёздами за уроки.
+/app/unit/:unitId — Страница юнита: описание, список уроков, итоговый тест юнита, мини-проект юнита.
+/app/lesson/:lessonId — Страница урока с вкладками: Video, Lesson (материал), Vocabulary (ключевые термины), Practice (задания), Quiz (тест), Innovation (инновационное задание), Project. Прогресс-бар шагов урока. Кнопка "Next step". Панель Hint. Заметки студента (сохраняются в localStorage).
+/app/lesson/:lessonId/quiz — Тест по уроку (отдельный экран на весь фокус, с таймером при необходимости).
+/app/lesson/:lessonId/results/:attemptId — Результаты: балл, оценка, XP, монеты, анализ ошибок с объяснениями, кнопка "Retry mistakes only".
+/app/vocabulary — Vocabulary Hub (отдельная глава по улучшению словарного запаса): см. раздел 6.4.
+/app/vocabulary/flashcards — режим карточек SRS.
+/app/vocabulary/topic/:topic — слова по теме.
+/app/glossary — Профессиональный глоссарий (searchable A–Z) с фильтром по темам и озвучкой.
+/app/practice — Practice Hub: выбор навыка (Listening, Speaking, Reading, Writing, Grammar), быстрые тренировки.
+/app/practice/listening, /app/practice/speaking, /app/practice/reading, /app/practice/writing, /app/practice/grammar.
+/app/generator — Random Question Generator (см. раздел 7).
+/app/games — Games Arcade, /app/games/:gameId — игра.
+/app/innovation — Innovation Lab: список инновационных заданий и инструментов (SCAMPER, Problem Solver, Pitch Builder, Design Sprint).
+/app/innovation/:taskId — выполнение инновационного задания.
+/app/projects — проекты и презентации студента (портфолио), /app/projects/:projectId.
+/app/homework — список домашних заданий (Assigned, In progress, Submitted, Graded), /app/homework/:homeworkId — выполнение и сдача.
+/app/daily — Daily Challenge.
+/app/achievements — витрина достижений и наград, копилка (Piggy bank), магазин косметики за монеты (аватары, фоны, наклейки маскота; ничего, влияющего на оценки).
+/app/news — новости платформы и агротехнологий (на английском A2–B1 с мини-заданиями и переводом).
+/app/grades — оценки (журнал): все тесты, ДЗ, проекты, итоговые оценки по юнитам, средний балл, GPA-подобная шкала.
+/app/weaknesses — "My weak spots": подробный анализ ошибок и персональный план тренировок.
+/app/placement — placement test (адаптивный, 20 вопросов, результат A2 или B1 и стартовый юнит).
+/app/settings — язык, тема, звук, размер шрифта, reduced motion, дневная цель, экспорт/импорт данных, сброс, управление профилями.
+/app/profile — профиль, аватар, статистика, сертификат (генерация печатного сертификата в HTML для печати/PDF через window.print с print-стилями).
+
+Преподаватель:
+/teacher — Teacher Dashboard: обзор группы, средний балл, активность, топ слабых тем группы, студенты с риском (низкая активность или низкие баллы), ближайшие дедлайны.
+/teacher/students — таблица студентов с сортировкой и фильтрами, /teacher/students/:studentId — детальный профиль студента (прогресс, навыки, ошибки, ДЗ, оценки).
+/teacher/homework — управление ДЗ: создание (конструктор), назначение группе, дедлайны, /teacher/homework/:homeworkId/review — проверка работ.
+/teacher/gradebook — журнал оценок с экспортом CSV.
+/teacher/content — просмотр материалов, банк вопросов, возможность создавать собственные вопросы и тесты (сохраняются локально) и собственные ДЗ.
+/teacher/groups — управление группами и кодами приглашения.
+/teacher/reports — отчёты (по группе, по навыкам, по темам), печать и экспорт CSV/JSON.
+
+Parent/Guardian view (режим просмотра для родителя или куратора, только чтение):
+/parent — выбор связанного студента, сводка: прогресс, активность за неделю, средние баллы, слабые стороны простым языком, дедлайны ДЗ, рекомендации, как поддержать. Без доступа к редактированию.
+
+Служебные:
+/404 — красивая страница "Page not found" с маскотом и кнопкой возврата. Для любого неизвестного маршрута.
+Страница ErrorBoundary — дружелюбная ошибка рендера с кнопкой перезагрузки.
+/offline-info — необязательно; индикатор офлайна через useOnlineStatus и toast.
+
+Все защищённые маршруты проверяют роль через RouteGuard. Нельзя открыть /teacher студентом и наоборот; в этом случае перенаправление на соответствующий dashboard с понятным сообщением. Все маршруты поддерживают прямой переход по URL и перезагрузку (SPA fallback в vercel.json).
+
+======================================================================
+РАЗДЕЛ 5. УЧЕБНЫЙ КОНТЕНТ (ОБЪЁМ И ТРЕБОВАНИЯ)
+======================================================================
+Весь учебный контент (задания, тексты, вопросы, диалоги) — на английском языке уровня A2–B1 (юниты 1–4: преимущественно A2 с элементами A2+; юниты 5–8: B1), простой синтаксис, короткие предложения, чёткая профессиональная лексика. Переводы, объяснения, подсказки и обратная связь локализуются на uz/en/ru.
+
+Курс: минимум 8 юнитов, минимум 24 полностью наполненных урока (по 3 урока на юнит), каждый с видео, материалом, тестом (не менее 10 вопросов), практикой, инновационным заданием.
+
+Юниты (обязательный состав, можно уточнять названия):
+1. Meet the Farm Machines — общая лексика: tractor, combine harvester, plough, seeder, sprayer, trailer, baler; описание машин (it is used for, it has, it can); числительные и размеры; Present Simple; to be.
+2. Inside the Engine — части двигателя, топливо, масло, охлаждение; Present Simple vs Continuous; there is/there are; описание узлов.
+3. Hydraulics and Transmission — hydraulic pump, cylinder, hose, valve, gearbox, clutch, PTO; предлоги места и направления; imperatives для инструкций.
+4. Tools and Workshop — hand tools, power tools, measuring instruments; модальные глаголы can/must/should; запрос и выдача инструментов; диалоги в мастерской.
+5. Maintenance and Repair — routine maintenance, inspection, lubrication, replacement; Past Simple; диагностика неисправностей; чтение сервисных чек-листов.
+6. Safety First — protective equipment, warning signs, safety rules; must/mustn't/have to; first conditional; чтение предупреждающих знаков и инструкций.
+7. Field Operations and Crops — plowing, sowing, spraying, harvesting, irrigation; Present Perfect (базово); passive voice (базово, Present/Past Simple Passive); описание полевых работ и сезонов.
+8. Smart Farming and Innovation — GPS, sensors, drones, autonomous tractors, precision agriculture; comparatives/superlatives; first/second conditional; future with will/going to; презентации идей и мини-питчи; работа в бизнес-контексте (заказ запчастей, письмо поставщику, резюме и собеседование в агрокомпанию).
+
+Каждый урок обязательно содержит:
+1. Видео-блок (VideoPlayer): встраивание через YouTube-nocookie iframe с безопасными параметрами (rel=0, modestbranding=1), с обработкой ошибки загрузки и офлайна. Поскольку точные URL видео неизвестны, используй структуру данных videoId и сделай один централизованный файл src/data/videoCatalog.ts с понятными плейсхолдерами и инструкцией в README, как заменить их на реальные ID (преподаватель может подставить свои). ДОПОЛНИТЕЛЬНО (обязательно): для каждого урока создай встроенный "Animated Lesson" — интерактивный пошаговый видеоподобный урок без внешних файлов, построенный на React/SVG/Framer Motion: слайды с анимированными схемами машин (упрощённые SVG), озвучка через speechSynthesis, субтитры на английском, плеер с play/pause, прогресс, скорость 0.75x/1x/1.25x, переход по главам. Так платформа будет работать даже без доступа к YouTube. Также под видео — transcript (английский), переключаемый перевод транскрипта на uz/en/ru, кнопка "Watch again", вопросы "Check understanding" на 3 вопроса после просмотра.
+2. Материал урока: цели урока (Can-do statements), краткая теория на английском с переводом/объяснением на выбранном языке, 2–3 примера, диалог с озвучкой, ключевые термины, мини-таблица грамматики, блок "Professional insight" с углублённым знанием по специальности (например: как работает гидравлический цилиндр; почему важно давление в шинах трактора; что такое норма высева; зачем нужна регулярная замена фильтров), блок "Safety note" если применимо.
+3. Практика (минимум 6 заданий разных типов): multiple choice, fill in the blank, matching, ordering, drag-and-drop labeling (подписи к частям машины на SVG), listening (озвучка через TTS), speaking prompt, writing prompt, error correction.
+4. Тест (Quiz) по уроку: минимум 10 вопросов, смешанные типы, автоматическая проверка, объяснение каждого ответа на выбранном языке, проходной балл 70%.
+5. Инновационное задание (см. 6.3).
+6. Мини-игра, связанная с темой урока.
+7. Опциональный проект для юнита (6.5).
+
+ВАЖНО по качеству контента: все английские фразы грамматически безупречны, профессионально корректны с технической точки зрения и естественно звучат. Не допускай выдуманных технических фактов. Если не уверен в факте — используй безопасную общеизвестную формулировку. Все узбекские тексты — в латинице нового алфавита (официальная латиница Узбекистана: oʻ, gʻ, sh, ch, ng с правильными апострофами ʻ и ʼ; например: oʻquvchi, gʻalla, traktor, ekin, hosil, xavfsizlik), без кириллицы и без смешения старых вариантов написания. Русские тексты — грамотные, с корректной терминологией (трактор, зерноуборочный комбайн, гидроцилиндр, вал отбора мощности).
+
+Словарь: минимум 300 терминов в src/data/vocabulary (по темам из VocabTopic, у каждого — IPA, определение на английском, перевод на 3 языка, пример, коллокации). Глоссарий — подмножество и расширение с профессиональными пояснениями.
+
+Новости: минимум 10 новостей на английском A2–B1 об агротехнологиях (общие, без выдуманных конкретных фактов, дат и компаний; формулировки типа "Many farms now use GPS to guide tractors"), с короткими вопросами после текста.
+
+======================================================================
+РАЗДЕЛ 6. ФУНКЦИОНАЛЬНЫЕ МОДУЛИ
+======================================================================
+6.1 ЧЕТЫРЕ НАВЫКА
+Listening: TTS-диалоги и монологи (скорость 0.8x/1x), задания: choose the answer, true/false, dictation (набрать услышанное), fill gaps, ordering events. Ограничение числа прослушиваний (3) с кнопкой "Show transcript" после ответа. Если speechSynthesis недоступен — показывать транскрипт и уведомление.
+Speaking: чтение вслух с проверкой через SpeechRecognition (процент совпадения слов, подсветка пропущенных слов), ролевые диалоги (Role-play: mechanic and customer, farmer and supplier) с репликами-подсказками и самооценкой по рубрике, запись голоса через MediaRecorder (хранится только в памяти сессии, не в localStorage; явно сообщить пользователю), "Shadowing" (повтор за диктором). Fallback без микрофона: самооценка и текстовый ввод ответа.
+Reading: тексты A2–B1 по теме (инструкции, паспорт машины, предупреждающие знаки, письмо, статья), задания: true/false/not given, matching headings, answer questions, find the word, sequencing. Режим "Highlight and translate": клик по слову показывает перевод из словаря.
+Writing: короткие задания (описание машины 40–60 слов, email поставщику 60–80 слов, инструкция по обслуживанию, отчёт о неисправности, питч-абзац 80–100 слов). WritingEditor со счётчиком слов, чек-листом самопроверки, шаблонными фразами (sentence starters), локальной проверкой правил (длина, наличие обязательных слов, базовые проверки: заглавная буква, точка, повторяющиеся слова) и сохранением черновика. Оценка — по рубрике (самооценка студента + оценка преподавателя).
+Grammar и Vocabulary — отдельные практики с адаптивным подбором.
+
+6.2 ГЕЙМИФИКАЦИЯ
+XP, уровни студента (Level 1–30 с формулой порогов), монеты (Coins), звёзды (1–3 за урок по результату), копилка (Piggy bank: студент копит монеты на цель, например косметический предмет; анимация падения монет), ракета-прогресс (RocketProgress: ракета перемещается по траектории курса), робот-маскот (AgroBot) с эмоциональными состояниями (happy, thinking, celebrating, sad-encouraging, sleeping), streak (серия дней) с "заморозкой серии" (streak freeze за монеты, максимум 2), недельные цели, достижения (минимум 30 достижений: First Lesson, 7-Day Streak, Vocabulary Master 100 words, Perfect Quiz, Speed Reader, Safety Expert, Innovator, Game Champion, Homework Hero и др.), таблица лидеров только локальная и опциональная для группы (по XP за неделю; студент может скрыть своё имя), награждение confetti-анимацией (лёгкая, canvas или CSS, учитывающая reduced motion). Звуки: включаются/выключаются, по умолчанию мягкие и выключены до первого действия пользователя (требования автоплея).
+
+Антипаттерны (запрещено): штрафы за ошибки, которые демотивируют, вредные тёмные паттерны, принудительные уведомления, подсчёт XP за простое открытие страниц. XP — за обучение.
+
+6.3 ИННОВАЦИОННОЕ МЫШЛЕНИЕ (Innovation Lab)
+Каждый юнит содержит минимум одно инновационное задание на английском A2–B1. Типы:
+- SCAMPER Machine: пошаговый инструмент (Substitute, Combine, Adapt, Modify, Put to another use, Eliminate, Reverse) применительно к сельхозмашине (например "Improve a simple plough"). Студент выбирает приём и пишет идею на английском с sentence starters; платформа проверяет полноту и сохраняет в "Idea Board".
+- Problem Solver: сценарии "A tractor will not start. Find possible causes and a solution", шаги: Define the problem, Possible causes, Choose the best idea, Make a plan, Explain; с рубрикой.
+- Design Challenge / Design Sprint: "Design a machine for small farms in your region", шаги Empathize, Define, Ideate, Prototype (простой конструктор эскиза: выбор компонентов из набора и описание), Present.
+- What If?: "What if a tractor had no driver?" — генерация гипотез с использованием conditionals.
+- Improve the Machine: сравнение старой и новой технологии, плюсы и минусы, аргументация (comparatives).
+- Pitch Builder: конструктор мини-презентации на 5 слайдов (Problem, Solution, How it works, Benefits, Call to action) с шаблонными фразами; режим Presentation (полноэкранный показ слайдов, управление клавиатурой и касанием, таймер), экспорт текста.
+- Debate: "Drones or tractors: which is better for spraying?" — аргументы за/против с языковой поддержкой (I agree because...), самооценка.
+- Case Study: короткий кейс из практики, анализ, решение, обсуждение.
+Оценивание инновационных заданий по рубрике (Originality, Clarity of idea, Technical accuracy, Language use, Teamwork или Presentation), 4 уровня дескрипторов. Студент самооценивает, преподаватель подтверждает или корректирует. Идеи сохраняются в портфолио (Idea Board). Студенты могут работать в парах (режим "Pair mode": один экран, два имени).
+
+6.4 ВОКАБУЛЯРНАЯ ГЛАВА (VOCABULARY HUB)
+Отдельная глава с:
+- Word of the Day;
+- каталог слов по темам и уровням, поиск, фильтры, избранное, режим "Hard words";
+- Flashcards с алгоритмом интервальных повторений (упрощённый SM-2: ease, interval, repetitions, lapses; оценка "Again/Hard/Good/Easy"), ежедневный лимит новых карточек, due-счётчик;
+- упражнения: matching, spelling (набор слова по звуку и по переводу), word-formation, collocations, "Odd one out", "Label the machine" (SVG трактора, комбайна, двигателя с перетаскиванием подписей), "Context cloze";
+- Word Detail: IPA, озвучка (US/UK голос, если доступен), определение, перевод, пример, коллокации, связанные слова, картинка-эмодзи или SVG;
+- личный словарь студента (добавление собственных слов);
+- мини-тест по пройденным словам, Word Mastery Progress (новое, изучаемое, выученное).
+Вся лексика привязана к специальности.
+
+6.5 ПРОЕКТЫ И ПРЕЗЕНТАЦИИ
+На каждый юнит — мини-проект с чёткой рубрикой: например "Describe a farm machine" (юнит 1), "Make a maintenance plan" (юнит 5), "Safety poster and presentation" (юнит 6), "Smart farm pitch" (юнит 8). Шаги проекта, шаблон, чек-лист, самооценка, сохранение в портфолио, отправка преподавателю, оценка по рубрике. Презентационный режим для проектора с большим шрифтом.
+
+6.6 ИГРЫ (минимум 8, каждая полностью играбельна, с механикой, очками, таймером или жизнями (мягкими), уровнями сложности, результатом, XP и монетами, паузой, озвучкой, клавиатурным и сенсорным управлением)
+1. Machine Match: memory-игра "слово-картинка/термин-перевод" (сетка карточек, переворот, счёт ходов и времени).
+2. Part Builder: собери машину — перетащи подписи к частям на SVG (Label the Machine).
+3. Word Rocket: ракета взлетает по мере правильных ответов на быстрые вопросы по лексике; ошибка — ракета замедляется, не взрывается; финиш — "орбита".
+4. Fix the Tractor: сценарий-диагностика: пользователь выбирает действия по английским инструкциям; сюжет с ветвлением (branching), задача — найти причину поломки и починить, используя лексику ТО.
+5. Harvest Quiz Race: гонка комбайна с вопросами; правильный ответ — ускорение; несколько трасс-уровней.
+6. Sentence Builder: составь предложение из слов (drag-and-drop или tap-to-place для сенсорных экранов), грамматические структуры урока.
+7. Safety Detective: найди нарушения техники безопасности на иллюстрации (SVG с кликабельными зонами) и назови правило на английском (выбор из вариантов).
+8. Spelling Bee Garage: слушай и пиши термин (TTS), подсказка — первая буква.
+9. (бонус) Crossword: мини-кроссворд из терминов юнита, генерируемый алгоритмом из словаря.
+10. (бонус) Quiz Duel (hot-seat на двоих за одним экраном).
+Игры доступны с клавиатуры и мыши и сенсорно. Drag-and-drop реализовать с запасным режимом "tap to select, tap to place" (обязательно для доступности и тач-экранов). Игры не должны использовать устройства с неоправданной нагрузкой; анимации через transform/opacity.
+
+6.7 DAILY CHALLENGE
+Ежедневное задание на 5–7 минут: 5 вопросов (смесь лексики, чтения, аудирования, грамматики и один "innovation prompt" в одно предложение). Генерируется детерминированно по дате (seed = YYYY-MM-DD + userId, чтобы работало офлайн и воспроизводимо), учитывает слабые стороны студента (минимум 40% вопросов — из слабых категорий). Бонус: монеты и XP, продление streak, награды за серии 3/7/14/30. Одно выполнение в день с возможностью "practice again" без награды. Таймзона — локальная дата устройства. Корректный сброс в полночь, защита от смены времени (проверять, что дата не в прошлом относительно lastActiveDate).
+
+6.8 СИСТЕМА ПОДСКАЗОК И СОВЕТОВ (HINT SYSTEM)
+- Каждый вопрос имеет три уровня подсказок: Level 1 (направление мысли), Level 2 (сужение выбора или грамматическое правило), Level 3 (почти ответ). Использование подсказок уменьшает баллы мягко (−0% / −15% / −30% / −50% от очков вопроса), но никогда не обнуляет и не наказывает серию.
+- Кнопка Hint (иконка лампочки) всегда на одном месте, доступна с клавиатуры (клавиша H), озвучена скринридером.
+- Контекстные советы маскота (MascotBubble): после ошибки — доброжелательное объяснение на выбранном языке, не обвинительное.
+- "Tip of the day" и "Study tips" (как учить слова, как готовиться к тесту).
+- Подсказки полностью локализованы.
+- Режим "Exam mode": подсказки отключены (для итоговых тестов, настраивает преподаватель).
+
+6.9 ОПРЕДЕЛЕНИЕ СЛАБЫХ СТОРОН (WEAKNESS ANALYZER)
+Каждый ответ сохраняется как AnswerRecord с errorCategory. weaknessAnalyzer считает для каждой категории ошибок и каждой темы словаря: долю ошибок, недавние ошибки с большим весом (экспоненциальное затухание, например полураспад 14 дней), время ответа, использование подсказок. Результат — mastery (0–100) и рейтинг "weak / developing / strong". Выводится в Dashboard (Top-3), на /app/weaknesses (подробно, с примерами реальных ошибок студента, правилом и кнопкой "Practice this"), в "Today's plan" и в Daily challenge. Кнопка "Practice this" запускает целевую тренировку (generator с фильтром по категории). Для преподавателя: агрегированные слабые стороны группы и каждого студента, рекомендация для урока. Для родителя: простое описание без технических терминов. Минимум данных: не делать выводов при менее чем 5 ответах в категории (показывать "Not enough data yet").
+
+6.10 ДОМАШНЕЕ ЗАДАНИЕ И ПРОВЕРКА
+Преподаватель: конструктор ДЗ (тип, название, инструкции на 3 языках, выбор вопросов из банка или автогенерация по теме, рубрика, максимальный балл, дедлайн, разрешение просрочки, назначение группе или отдельным студентам). Студент: видит список (Assigned / In progress / Submitted / Graded), выполняет в интерфейсе, автосохранение черновика, отправка с подтверждением. Автопроверка для тестовых вопросов (мгновенный балл), ручная проверка для writing/speaking/project по рубрике (форма оценки с комментарием, быстрые комментарии-шаблоны). Статусы и уведомления внутри приложения (колокольчик, счётчик, toast). Просрочка: статус late, штраф опционально (настраивается преподавателем, по умолчанию 0). Возврат на доработку (returned). История и обратная связь видны студенту. Все данные в localStorage с учётом того, что преподаватель и студент могут быть разными профилями на одном устройстве (демо-режим): реализуй чёткое переключение профилей и демо-данные; архитектурно подготовь синхронизацию через repository.
+
+6.11 ОЦЕНИВАНИЕ
+Шкала: проценты, плюс буквенно-цифровая оценка. Реализуй конфигурируемую шкалу в gradeScale.ts: по умолчанию 5-балльная (5 — 90–100%, 4 — 75–89%, 3 — 60–74%, 2 — ниже 60%) с отображением в процентах и дополнительным CEFR-индикатором прогресса; шкала настраивается в constants и описана в README. Итоговая оценка по юниту: взвешенная (тесты 40%, ДЗ 25%, проекты и инновационные задания 20%, активность на практике 10%, посещаемость-аналог (streak) 5%); веса настраиваются преподавателем в разумных пределах. Журнал оценок для студента и преподавателя, экспорт CSV (UTF-8 с BOM, корректное экранирование).
+
+6.12 PLACEMENT TEST
+Адаптивный короткий тест (20 вопросов, подбор сложности вверх/вниз), результат: A2 или B1 (с рекомендацией стартового юнита), сохраняется в профиле, можно пропустить.
+
+6.13 ДОПОЛНИТЕЛЬНЫЕ ПРОФЕССИОНАЛЬНЫЕ ФУНКЦИИ (ОБЯЗАТЕЛЬНО РЕАЛИЗОВАТЬ, ЭТО МЕТОДИЧЕСКИ ВАЖНО)
+1. Spaced repetition (SRS) для лексики и для типичных ошибок (error notebook: личный "дневник ошибок", из которого создаются повторяющиеся карточки).
+2. Адаптивная сложность (adaptiveEngine): повышение или понижение сложности по последним 10 ответам, "flow zone" 70–85% правильных ответов.
+3. Персональный "Today's plan" на 10–20 минут, составленный из: due-карточек SRS, слабой категории, следующего урока, Daily challenge.
+4. Профессиональные сценарии (Workplace English): диалоги "At the service centre", "Calling a supplier", "Reporting a breakdown", "Safety briefing", "Job interview at an agro-company", "Explaining a machine to a client".
+5. Pair/Peer-режим: peer review письменных работ по чек-листу (в рамках одного устройства/группы), самооценка и рефлексия ("What was easy? What was difficult? What will I do next?") в конце каждого урока (метакогнитивная практика).
+6. Rubric-based feedback: все продуктивные задания оцениваются по прозрачным рубрикам, которые видит студент до выполнения.
+7. Learning portfolio: автоматически собирает лучшие работы (идеи, письма, презентации) и выводит как печатную страницу.
+8. Сертификат об окончании юнита и курса (печатная версия).
+9. Режим для проектора (Classroom mode): крупный шрифт, упрощённая панель, управление клавишами со стрелок, режим "Quick poll / Quiz on screen" для преподавателя (вопросы на экране, ответы выбираются устно, преподаватель отмечает вручную распределение).
+10. Режим "Study with me" (таймер Pomodoro 25/5 с мотивационными сообщениями, интегрирован с дневной целью).
+11. Offline-first и PWA: manifest.webmanifest, service worker (простой, через vite-plugin-pwa либо собственный минимальный; без риска сломать production build: если плагин вызывает проблемы — используй собственный минимальный service worker с кэшированием статических ресурсов).
+12. Экспорт и импорт всех данных (JSON-бэкап с версией схемы и проверкой), сброс отдельных разделов, "Delete my data".
+13. Отчёт прогресса для печати (Progress report) для студента, преподавателя и родителя.
+14. Глоссарий профессионального английского: "False friends" (слова-ловушки для русскоязычных и узбекоязычных: например engine/motor, tractor drive, control/check и др. — только корректные и проверенные случаи), "Common mistakes in technical English".
+15. Раздел "Know your machine": интерактивные упрощённые SVG-схемы (трактор, комбайн, двигатель, гидросистема, сеялка), с кликабельными частями и всплывающим английским термином, озвучкой, переводом и мини-фактом.
+16. Мини-викторины "Quick 5" после каждого видео и каждой новости.
+17. Сообщение при отсутствии активности более 3 дней: мягкое возвращающее сообщение (без давления).
+
+======================================================================
+РАЗДЕЛ 7. ГЕНЕРАТОР СЛУЧАЙНЫХ ВОПРОСОВ (RANDOM QUESTION GENERATOR)
+======================================================================
+Это критический модуль. Требования:
+1. Доступен на /app/generator и используется в Daily challenge, ДЗ, слабых сторонах, placement test, играх.
+2. Настройки: навык, тема (VocabTopic), уровень (A2/B1), тип вопроса, количество (5/10/15/20), сложность 1–5, режим "weak spots only", режим "mixed". Кнопка "Generate", "Regenerate", "Shuffle", "Start test", "Save as homework" (для преподавателя).
+3. Два источника: (а) вручную проверенный банк вопросов (минимум 400 вопросов в src/data/questionBank, распределённых по навыкам, темам и уровням) и (б) шаблонная генерация из словаря и грамматических шаблонов.
+4. Шаблонная генерация должна гарантировать грамматическую корректность. Для этого:
+   - Все шаблоны хранятся как структурированные данные с типизированными слотами (например: {subject} {verb-3rd-person} {object}), а НЕ как свободная склейка строк.
+   - Используй только ЗАРАНЕЕ размеченные лексические единицы (в словаре у существительных указывай isCountable, plural, article-вид "a/an/the/none" (indefinite article определяется по первой фонеме: добавь поле startsWithVowelSound), у глаголов — формы base, thirdPerson, past, pastParticiple, ingForm, isIrregular).
+   - Функции морфологии (pluralize, thirdPerson, pastTense, ingForm, aOrAn) реализуй явно, с таблицей исключений и покрой unit-тестами.
+   - Запрещено автоматически генерировать предложения, для которых нет проверенного шаблона. Шаблонов — минимум 60, и каждый содержит поле grammarPoint и список допустимых лексических наборов.
+   - Дистракторы (неправильные варианты) генерируются по правилам: правильная форма плюс распространённые ошибки (tense, article, preposition, agreement) из заранее определённой таблицы ошибок; дистрактор не должен случайно быть корректным ответом (проверка validators.ts: исключить дубли, исключить варианты, которые также грамматически допустимы; если сомнение — отбросить вопрос).
+   - Каждый сгенерированный вопрос проходит validators: непустой prompt, ровно один правильный ответ (для single-choice), отсутствие дубликатов вариантов, длина prompt в пределах, отсутствие двойных пробелов и неправильных заглавных букв, корректные знаки препинания, правильное a/an, правильное согласование, наличие объяснения и трёх подсказок. Некорректный вопрос отбрасывается и генерируется новый (с лимитом повторных попыток и запасным вариантом из банка).
+   - Объяснение правильного ответа формируется из grammarPoint-шаблона и локализуется (uz/en/ru).
+5. Seeded random (seededRandom.ts, алгоритм mulberry32 или sfc32) — воспроизводимость по seed; случайность "как для пользователя" без повторов: не повторять уже недавно показанные вопросы (хранить последние 100 id).
+6. Баланс по типам вопросов и уровням сложности; учёт адаптивного движка и слабых сторон.
+7. Все сгенерированные вопросы сохраняются в Attempt с source: "generated" и составом (templateId, слоты), чтобы анализ ошибок был возможен.
+8. Unit-тесты: на каждую морфологическую функцию, на валидаторы, на то что 1000 сгенерированных вопросов подряд проходят валидацию без исключений, без дубликатов вариантов и без грамматических ошибок в проверяемых шаблонах.
+9. Выход генератора должен быть профессиональным по тематике: все примеры связаны со специальностью (tractor, combine harvester, hydraulic hose, seed drill, oil filter и т.д.).
+
+======================================================================
+РАЗДЕЛ 8. UI/UX И ДИЗАЙН-СИСТЕМА
+======================================================================
+Общее впечатление: WOW-дизайн, современный, премиальный, интересный для студентов, яркий и красочный, но не перегруженный. Много воздуха, чёткая иерархия, крупные кнопки, скруглённые карточки, плавные анимации, микро-взаимодействия. Эстетика: смесь "agri-tech" и "gaming": свежий зелёный, тёплый жёлто-оранжевый, глубокий синий, акценты фиолетового.
+
+Design tokens (настроить в tailwind.config.ts и CSS variables):
+- Цвета (светлая тема): primary (зелёный, например #16A34A семейство 50–900), secondary (синий #2563EB), accent (янтарный #F59E0B), highlight (фиолетовый #7C3AED), success, warning, danger, info; нейтральные slate-палитры; поверхности (background, surface, surface-elevated, border).
+- Тёмная тема: фон глубокий сине-графитовый (не чисто чёрный), поверхности на 1–3 ступени светлее, текст не ниже контраста 4.5:1 (основной текст 7:1 где возможно), приглушённые, но читаемые акценты; тени заменяются тонкими бордерами и свечением; все компоненты (инпуты, таблицы, графики, модалки, диаграммы, SVG-схемы, видео-контейнер, карточки игр) проверены на читаемость в тёмной теме. Никакого "чёрного текста на тёмном фоне", никаких светло-серых на белом.
+- Радиусы: карточки 20–28px (rounded-3xl), кнопки rounded-2xl/full, инпуты rounded-xl.
+- Тени: мягкие многослойные, "elevation" 1–4.
+- Типографика: шрифт для UI и заголовков — "Plus Jakarta Sans" или "Nunito"/"Poppins" с поддержкой кириллицы и латиницы (включая символы узбекской латиницы ʻ и ʼ — проверь, что выбранный шрифт корректно отображает oʻ и gʻ; подключи через @fontsource или Google Fonts с fallback system-ui). Для английских примеров кода/терминов допускается моно-шрифт. Размеры: базовый 16px, масштабирование через fontScale (1 / 1.125 / 1.25). Адаптивные размеры через clamp().
+- Кнопки: крупные (min-height 48px, на тач-экранах и в classroom mode 56px), с иконкой, состояниями hover, active (лёгкое "нажатие" scale 0.97), focus-visible (чёткое кольцо 3px с контрастным цветом и offset), disabled, loading (spinner). Основная кнопка с градиентом и мягким свечением. Минимальная область касания 44×44px для ВСЕХ интерактивных элементов.
+- Карточки: скруглённые, с мягкой тенью, hover-подъём (translateY(-2px)), цветные иконки-плашки, градиентные "hero cards" для главных действий.
+- Анимации: Framer Motion для появления страниц (fade+slide 200–300ms), stagger списков, пружинные микро-взаимодействия (звёзды, монеты, XP-bar), правильное/неправильное (зелёное свечение / мягкая "встряска"), прогресс-бары с плавным заполнением, ракета, летящая по траектории; confetti при достижениях; skeleton loaders. Все анимации используют transform и opacity, длительность 150–400ms, easing естественный. При prefers-reduced-motion или настройке "reduced motion" отключать всё, кроме мгновенных смен состояния (никаких параллаксов, вращений, подпрыгиваний), и сохранять функциональность.
+- Маскот AgroBot: дружелюбный робот на SVG (не растровый), с состояниями и лёгкой анимацией (моргание, кивок); не навязчивый (его можно скрыть в настройках "Mascot: on/off").
+- Иллюстрации: упрощённые SVG трактора, комбайна, колеса, шестерёнки, колоса пшеницы, ракеты, звезды, копилки, монет — создать самостоятельно как SVG-компоненты (без внешних файлов, без авторских материалов).
+- Иконки: lucide-react.
+- Пустые состояния (empty states) и состояния ошибок оформлены с маскотом и понятным действием.
+- Не перегружать: на экране одновременно не более 1 главного действия и 2–3 вторичных блоков; плотность информации регулируется.
+
+Навигация:
+- Desktop: левая боковая панель (Sidebar) с иконками и подписями, сворачиваемая; верхняя панель (язык, тема, XP/монеты/streak, уведомления, профиль).
+- Tablet: сворачиваемый Sidebar-drawer.
+- Phone: нижняя панель навигации (BottomNav, 5 пунктов: Home, Learn, Practice, Games, Profile) + верхний компактный header; меню "More".
+- Горячие клавиши (документировать в модальном окне "Keyboard shortcuts", вызывается клавишей "?"): g затем d (dashboard), g затем l (learn), h (hint), n (next), Enter (submit), Esc (закрыть), стрелки (в играх и презентациях).
+- Хлебные крошки на глубоких страницах.
+- Skip link "Skip to main content" первым в DOM.
+
+======================================================================
+РАЗДЕЛ 9. АДАПТИВНОСТЬ (RESPONSIVE)
+======================================================================
+Дизайн должен безупречно работать на: PC, laptop, tablet, phone, touch-screen monitor, classroom projector/big screen; ширина от 360px до 1920px (и корректно растягиваться на 2560px с max-width контейнера); portrait и landscape; touch и mouse; клавиатура.
+
+Брейкпоинты (Tailwind): xs 360, sm 640, md 768, lg 1024, xl 1280, 2xl 1536, 3xl 1920 (добавить в конфиг). Подход mobile-first.
+Требования:
+- Нет горизонтального скролла ни на одном экране при ширине 360px (кроме намеренных контейнеров с overflow-x-auto, например таблиц).
+- Сетки: 1 колонка на 360–639, 2 колонки на 640–1023, 3–4 колонки на 1024+; Sidebar на lg+.
+- Таблицы на мобильных превращаются в карточки или получают горизонтальный скролл с индикатором.
+- Видео: aspect-ratio 16/9, адаптивный.
+- Игры: игровое поле масштабируется (SVG viewBox, CSS aspect-ratio), поддерживает orientation change без потери состояния; на портретной ориентации телефона — вертикальная компоновка, на ландшафтной — горизонтальная; при очень малой высоте (landscape phone, высота < 500px) компактный режим.
+- Использовать dvh/svh вместо vh для мобильных браузеров; учитывать safe-area-inset (env(safe-area-inset-*)) для iPhone.
+- Touch: нет hover-зависимых функций; hover-эффекты только в @media (hover: hover); drag-and-drop через pointer events с touch-action настройкой; альтернатива "tap to place".
+- Touch-screen monitor и Classroom screen: режим "Large UI" (в настройках и в Classroom mode) — увеличенные размеры шрифтов и кнопок (минимум 56px), крупные игровые элементы, высокий контраст.
+- Печать: специальные print-стили для сертификата, отчётов и портфолио.
+- Проверить типографику на ширине 1920px: контент не растягивается бессмысленно (max-w-7xl с центрированием), на проекторе допускается режим на всю ширину.
+
+======================================================================
+РАЗДЕЛ 10. МНОГОЯЗЫЧНОСТЬ (i18n)
+======================================================================
+Языки интерфейса: Uzbek (латиница, новый алфавит), English, Русский. Реализуй собственную лёгкую i18n-систему (без внешних тяжёлых библиотек, либо используй i18next — выбери собственную типобезопасную): ключи типизированы (TypeScript должен выдавать ошибку при отсутствии ключа в любом из языков), поддержка интерполяции {name}, множественных чисел (plural rules для ru: one/few/many/other; для uz и en: one/other), форматирования дат и чисел через Intl с локалями "uz-Latn-UZ", "en-US", "ru-RU".
+Требования:
+- ВСЁ переводимо: UI, названия юнитов и уроков, описания, объяснения теории, подсказки (hints), объяснения ответов, тексты тестов-инструкций, сообщения об ошибках, достижения, оценки (названия оценок и категории), новости (summary и перевод), задания-инструкции, названия игр и инструкции в играх, уведомления, toast, aria-label, placeholders, alt-тексты, title документа, meta description, сертификаты и отчёты. Английский учебный контент (тексты упражнений, вопросы) остаётся английским по замыслу — но все метаданные, инструкции, объяснения и подсказки переводятся.
+- Язык сохраняется в localStorage (ключ agrolingo:v1:locale), при первом запуске определяется из navigator.language (uz → uz, ru → ru, иначе en), но пользователь может изменить в любой момент одним кликом (переключатель языка доступен в header и на онбординге); переключение мгновенное, без перезагрузки страницы; атрибут <html lang> обновляется ("uz", "en", "ru").
+- Узбекский: правильная современная латиница (Oʻzbek lotin alifbosi): oʻ, gʻ — с символом ʻ (U+02BB), апостроф тутуқ белгиси ʼ (U+02BC) где нужно: ma’no → maʼno; sh, ch, ng. Не использовать кириллицу и устаревшие варианты. Проверь тексты на единообразие.
+- Все строки лежат в файлах locales; в JSX не должно быть "зашитых" пользовательских строк.
+- Длинные слова (особенно в русском и узбекском) не должны ломать вёрстку: использовать overflow-wrap, hyphens, гибкие контейнеры и тестировать на 360px.
+- Проверка полноты: напиши скрипт (npm run i18n:check), который сравнивает ключи всех трёх локалей и падает при расхождении. Включи его в чек-лист сборки.
+
+======================================================================
+РАЗДЕЛ 11. ТЕМЫ (LIGHT / DARK)
+======================================================================
+- Режимы: light, dark, system. Сохранение в localStorage (agrolingo:v1:theme). Применяется до первого рендера (inline-скрипт в index.html устанавливает класс "dark" на <html>, чтобы избежать вспышки неправильной темы, FOUC).
+- Переключатель темы в header и в настройках, плавная смена цветов (transition 200ms, отключается при reduced motion).
+- Все компоненты, SVG-иллюстрации, диаграммы и маскот поддерживают обе темы (используй CSS variables или currentColor).
+- Проверить контраст по WCAG AA минимум (4.5:1 для текста, 3:1 для крупного текста и UI-границ) в обеих темах; состояния focus, hover, disabled, error, success видны в обеих темах.
+- meta theme-color обновляется при смене темы.
+
+======================================================================
+РАЗДЕЛ 12. ДОСТУПНОСТЬ (ACCESSIBILITY, WCAG 2.2 AA)
+======================================================================
+- Семантическая разметка: header, nav, main, aside, footer, section с заголовками, один h1 на страницу, логическая иерархия h2–h4.
+- Полная навигация с клавиатуры: порядок Tab логичен, никаких keyboard traps (кроме модальных окон с корректным focus trap и возвратом фокуса), Esc закрывает модалки/дроверы, стрелки в tabs/radiogroup/menus, Enter/Space на кнопках и карточках.
+- Видимый focus-visible на всех интерактивных элементах (кольцо толщиной ≥3px, контраст ≥3:1).
+- ARIA: корректные роли и атрибуты (role="tablist/tab/tabpanel", aria-selected, aria-controls, aria-expanded, aria-live="polite" для результатов проверки ответа, role="alert" для критических ошибок, aria-busy для загрузки, aria-current="page" в навигации, aria-label на иконочных кнопках, aria-describedby для подсказок и ошибок форм, role="progressbar" с aria-valuenow/min/max). Не злоупотреблять ARIA, где достаточно нативных элементов.
+- Screen reader: все изображения и SVG-иллюстрации с alt/title или aria-hidden для декоративных; результаты ответов (правильно/неправильно) объявляются через live region; динамические изменения (XP, монеты, достижения) объявляются вежливо; игры имеют текстовые альтернативы и инструкции; drag-and-drop имеет клавиатурный и tap-режим.
+- Цвет не единственный носитель информации (иконки и текстовые метки для правильно/неправильно).
+- Контраст: минимум AA в обеих темах; режим "High contrast" (опционально) в настройках.
+- Размер целей касания: минимум 44×44px (в Classroom/Large UI — 56px); расстояние между целями не менее 8px.
+- Reduced motion: уважать prefers-reduced-motion и пользовательскую настройку; никаких мигающих элементов более 3 вспышек в секунду.
+- Формы: label для каждого поля, понятные сообщения об ошибках, связанные с полями, автофокус только где уместно, подсказки автозаполнения (autocomplete).
+- Масштаб страницы до 200% и увеличение текста без потери функций; не блокировать zoom (viewport не содержит user-scalable=no).
+- Язык документа указывается (lang), смена языка внутри контента: английские фрагменты в uz/ru интерфейсе помечаются lang="en".
+- Видео: субтитры и транскрипт; аудио: транскрипт; тайм-ауты в тестах — регулируемы или отключаемы (настройка "Extra time" ×1.5/×2).
+- Документация по доступности в README (что проверено и как).
+
+======================================================================
+РАЗДЕЛ 13. СОСТОЯНИЕ, ХРАНЕНИЕ И ПОДГОТОВКА К SUPABASE/FIREBASE
+======================================================================
+State management: Zustand-сторы (раздел 2), селекторы для производных данных, middleware persist подключается ТОЛЬКО через StorageAdapter-совместимый storage (кастомная обёртка), чтобы не нарушать архитектуру. Нет прямого доступа к window.localStorage вне LocalStorageAdapter.
+StorageAdapter (интерфейс): get<T>(key), set<T>(key, value), remove(key), list(prefix), clearNamespace(), subscribe?(key, cb). Все методы возвращают Promise. LocalStorageAdapter: безопасная обработка исключений (QuotaExceededError, SecurityError в приватном режиме, отключённый storage) с fallback на in-memory хранилище и видимым предупреждением пользователю, "Your progress will not be saved in this browser mode".
+Repositories: интерфейсы и реализации под LocalStorageAdapter; методы сигнатурно готовы к удалённому API (async, пагинация, фильтры, оптимистичные обновления).
+Синхронизация: заложить поле updatedAt и deviceId в сущностях, версионирование схемы, "syncQueue" (очередь операций, пока no-op), чтобы позже можно было подключить Supabase/Firebase. В README опиши пошагово: как реализовать SupabaseAdapter (таблицы, RLS-политики, пример SQL-схемы в docs/supabase-schema.sql), как заменить AuthService, как включить через VITE_STORAGE_PROVIDER. Создай файлы docs/supabase-schema.sql и docs/firebase-structure.md с рекомендуемой схемой, соответствующей data model. Никаких реальных ключей в репозитории; .env.example с пустыми переменными.
+Безопасность данных: пинкоды не хранятся открытым текстом; весь пользовательский ввод санитизируется при отображении (React экранирует по умолчанию; запрещено dangerouslySetInnerHTML без санитизации); импортируемые JSON проходят Zod-валидацию и ограничение размера (≤5MB); никаких eval/new Function.
+Приватность: данные хранятся локально; в README и в Settings > Privacy объясни это; кнопка "Delete all my data".
+
+======================================================================
+РАЗДЕЛ 14. ОБРАБОТКА ОШИБОК (ERROR HANDLING)
+======================================================================
+- Глобальный ErrorBoundary с дружелюбным экраном, кнопками "Try again", "Go home", "Copy error details" (для поддержки).
+- Локальные ErrorBoundary вокруг уроков, игр и видео, чтобы ошибка одного модуля не ломала всё приложение.
+- Все async-вызовы в try/catch; пользователю — понятные локализованные сообщения; в консоль — только осмысленные warnings/errors в dev-режиме (в production без шума).
+- Состояния: loading (skeleton), empty, error, offline для каждого списка и страницы.
+- Обработка отказа в доступе к микрофону, отсутствия поддержки SpeechRecognition/speechSynthesis, недоступности YouTube (fallback на встроенный Animated Lesson), переполнения localStorage, повреждённого JSON (сброс только повреждённого ключа), неправильных ссылок и параметров маршрута (несуществующий lessonId → страница "Lesson not found" с возвратом), попытки доступа без прав.
+- Валидация форм на клиенте, понятные сообщения, защита от двойной отправки.
+- Toast-система с очередью, ограничением числа и авто-закрытием (с паузой при наведении/фокусе), доступная для скринридеров.
+- Нет необработанных Promise rejections.
+
+======================================================================
+РАЗДЕЛ 15. ПРОИЗВОДИТЕЛЬНОСТЬ
+======================================================================
+- Code splitting по маршрутам (React.lazy + Suspense), ленивая загрузка тяжёлых модулей (игры, графики, презентационный режим); manualChunks для vendor в vite.config.ts.
+- Размер начального JS-бандла ≤ 250 KB gzip (ориентир); общий — разумный; никаких тяжёлых библиотек ради мелочей (графики — собственные лёгкие SVG-компоненты или recharts только если оправдано и загружается лениво).
+- Мемоизация (React.memo, useMemo, useCallback) только там, где измеримо полезно; виртуализация или пагинация для длинных списков (словарь 300+ слов, банк вопросов).
+- Данные контента загружаются динамическими import() по юнитам.
+- Изображения — только SVG/эмодзи; шрифты — с font-display: swap и подмножества (latin, latin-ext, cyrillic).
+- Lighthouse цели: Performance ≥ 90, Accessibility ≥ 95, Best Practices ≥ 95, SEO ≥ 90 (мобильный профиль).
+- Избегать лишних ререндеров: селекторы Zustand с shallow-сравнением; отсутствие тяжёлых вычислений в рендере.
+- Анимации на GPU (transform/opacity); отсутствие layout thrashing.
+- Debounce записей в localStorage (например 300ms) и запись при visibilitychange/beforeunload, чтобы не терять данные.
+
+======================================================================
+РАЗДЕЛ 16. ТЕСТИРОВАНИЕ (TESTING CHECKLIST) — ВЫПОЛНИ И ВКЛЮЧИ В README
+======================================================================
+Автоматические тесты (Vitest): морфология (pluralize, thirdPerson, pastTense, ingForm, aOrAn), validators, questionGenerator (1000 итераций без ошибок и дубликатов), scoring и gradeScale, spacedRepetition, weaknessAnalyzer, adaptiveEngine, seededRandom (воспроизводимость), storage adapter (включая сбой и fallback), миграции, i18n (полнота ключей, интерполяция, plural), daily challenge (детерминированность по дате), streak-логика (смена дня, пропуск дня, заморозка).
+Ручной чек-лист (включи в README как docs/TESTING.md): прохождение полного пути студента (онбординг → placement → урок → видео → практика → тест → результаты → ДЗ → игра → daily → достижения → оценки → слабые стороны); путь преподавателя (создание группы → ДЗ → проверка → журнал → отчёт); путь родителя; смена языка на каждом экране; смена темы на каждом экране; проверка на ширинах 360, 390, 768, 1024, 1280, 1440, 1920; ориентации; клавиатурное прохождение; скринридер-смоук-тест (NVDA/VoiceOver — описать шаги); reduced motion; offline; очистка localStorage; повреждённый localStorage; режим приватного окна.
+
+======================================================================
+РАЗДЕЛ 17. PRODUCTION CHECKLIST, GITHUB И VERCEL
+======================================================================
+Скрипты package.json: dev, build (tsc --noEmit && vite build), preview, lint, format, typecheck, test, i18n:check, check (lint + typecheck + test + i18n:check + build).
+Production checklist: отсутствие console.log в production (используй vite esbuild drop для console и debugger в build), source maps отключены или hidden, переменные окружения только через import.meta.env и префикс VITE_, правильные meta-теги (title, description, viewport, theme-color, Open Graph, favicon, manifest), robots.txt, корректный 404 через SPA fallback, безопасные заголовки в vercel.json (X-Content-Type-Options, X-Frame-Options или frame-ancestors, Referrer-Policy, Permissions-Policy с microphone=(self); для YouTube-nocookie iframe настроить CSP, не ломая работу), кэширование статических ассетов (immutable для /assets/*), отсутствие неиспользуемых зависимостей и мёртвого кода, зафиксированные версии зависимостей (package.json с корректными версиями, совместимыми между собой: React, Vite, TypeScript, Tailwind, Framer Motion, React Router, Zustand, Zod, Vitest), lockfile не требуется выводить, но инструкции по установке (npm install) должны работать без конфликтов peer-dependencies.
+GitHub-подготовка: README.md (описание, скриншоты-плейсхолдеры, возможности, стек, быстрый старт, структура, как добавлять уроки/вопросы/переводы/видео, как заменить хранилище на Supabase/Firebase, доступность, тестирование, деплой, лицензия, вклад), .gitignore (node_modules, dist, .env, .env.local, coverage, .DS_Store, .vercel), LICENSE (MIT), CONTRIBUTING.md, CODE_OF_CONDUCT.md (кратко), .github/workflows/ci.yml (GitHub Actions: install, lint, typecheck, test, i18n:check, build на Node 20), шаблоны issue и pull request, .editorconfig, соглашение о коммитах (Conventional Commits) в CONTRIBUTING, CHANGELOG.md, структура docs/.
+Vercel deploy: vercel.json с rewrites для SPA ({ "source": "/(.*)", "destination": "/index.html" } с исключением статических файлов и /assets), buildCommand "npm run build", outputDirectory "dist", framework "vite", installCommand "npm install"; пошаговая инструкция в README: Import Git Repository в Vercel → Framework Preset: Vite → переменные окружения (VITE_STORAGE_PROVIDER=local) → Deploy → проверка маршрутов по прямым ссылкам → подключение домена. Проект не должен требовать серверных функций.
+
+======================================================================
+РАЗДЕЛ 18. ПОРЯДОК РАБОТЫ И ФОРМАТ ВЫВОДА
+======================================================================
+Работай поэтапно, не пропуская этапы, и ВЫВЕДИ ПОЛНЫЙ КОД ВСЕХ ФАЙЛОВ:
+Этап 1. Кратко (не более 25 строк) подтверди архитектурные решения и выведи полное дерево файлов проекта.
+Этап 2. Конфигурация: package.json, tsconfig*.json, vite.config.ts, tailwind.config.ts, postcss.config.js, eslint/prettier, index.html (с anti-FOUC скриптом темы), vercel.json, .gitignore, .env.example.
+Этап 3. Ядро: types, constants, i18n (все три языка полностью), theme, storage-слой, repositories, stores, utils, hooks.
+Этап 4. UI-kit и layout, mascot и gamification-компоненты.
+Этап 5. Контент: units, lessons, vocabulary, glossary, question bank, games configs, achievements, news, daily challenges, innovation tasks, homework templates, demo users. Контент должен быть реально наполнен в обозначенных минимумах, а не представлен 1–2 примерами.
+Этап 6. Сервисы: generator (со всеми шаблонами и валидаторами), scoring, adaptiveEngine, weaknessAnalyzer, spacedRepetition, speech, sound.
+Этап 7. Страницы и feature-компоненты: студент, преподаватель, родитель.
+Этап 8. Игры.
+Этап 9. Тесты (Vitest), скрипт i18n:check.
+Этап 10. README, docs, CI, шаблоны GitHub.
+Этап 11. САМОПРОВЕРКА (раздел 19).
+Если объём не помещается в один ответ, продолжай в следующих сообщениях без пропусков, строго сохраняя нумерацию этапов и по окончании каждой части пиши "CONTINUE_FROM: <следующий файл>", чтобы я мог сказать "continue". Никогда не обрывай файл на середине без пометки, с какого места продолжать. Никогда не заменяй код комментариями вроде "// rest of the code". Каждый файл выводи под отдельным заголовком с полным путём, затем полный код.
+
+Требования к качеству кода: читаемые имена, маленькие функции, JSDoc для публичных сервисных функций, отсутствие дублирования, единый стиль, строгие типы, отсутствие неиспользуемых переменных и импортов, отсутствие магических чисел (вынесены в constants), корректные keys в списках, чистые эффекты с cleanup (таймеры, слушатели, speechSynthesis.cancel при размонтировании, остановка MediaStream).
+
+Если какая-то часть слишком объёмна, реализуй её полностью, но компактно (например, контент через данные, а не через дублирование JSX). Приоритет: работающий, согласованный, проверяемый проект важнее количества, но минимальные объёмы контента из раздела 5 и 7 обязательны.
+
+======================================================================
+РАЗДЕЛ 19. ОБЯЗАТЕЛЬНАЯ САМОПРОВЕРКА В КОНЦЕ (QUALITY GATE)
+======================================================================
+После написания всего кода ты ОБЯЗАН провести систематическую проверку собственного кода, как строгий code reviewer, "мысленно запустив" npm install, npm run typecheck, npm run lint, npm test и npm run build, и исправить все найденные проблемы ДО финального ответа. Проверь и явно подтверди каждый пункт (в финальном отчёте дай таблицу "Check — Status — Notes", и если что-то найдено и исправлено, укажи что именно):
+1. Нет compile errors.
+2. Нет TypeScript errors (strict-режим проходит, нет неявных any, нет неиспользуемых переменных и импортов).
+3. Нет console errors и warnings при запуске и навигации (включая React key warnings, hydration/act-предупреждения, предупреждения о контролируемых/неконтролируемых input).
+4. Нет broken imports (все пути существуют, регистр имён файлов совпадает, нет циклических зависимостей, экспорты соответствуют импортам).
+5. Нет undefined variables, неинициализированных значений, обращений к null/undefined без проверок.
+6. Нет broken routes (каждый маршрут из раздела 4 существует, открывается по прямой ссылке и после перезагрузки, RouteGuard работает, 404 работает).
+7. Нет неработающих кнопок (каждая кнопка и ссылка имеет обработчик или переход и даёт видимую реакцию; нет мёртвых кнопок-заглушек).
+8. Mobile layout не сломан (проверка 360, 390, 414px; портрет и ландшафт; нет горизонтального скролла; touch targets ≥44px).
+9. Desktop layout не сломан (1024, 1280, 1440, 1920px; sidebar; max-width).
+10. Все три языка работают (uz, en, ru): нет отсутствующих ключей, нет "undefined" или сырых ключей на экране, i18n:check проходит, язык сохраняется после перезагрузки, <html lang> обновляется, узбекский — корректная латиница.
+11. Light и dark темы работают на всех страницах, тема сохраняется после перезагрузки, нет FOUC, все тексты читаемы в dark.
+12. localStorage работает (запись, чтение, миграция, экспорт/импорт, сброс, fallback при недоступности).
+13. Генератор вопросов работает (все настройки, все типы, валидаторы, отсутствие грамматических ошибок, отсутствие дубликатов, unit-тесты проходят).
+14. Все игры работают (запуск, правила, подсчёт очков, завершение, награды, клавиатура и touch, пауза, повтор).
+15. Домашнее задание работает (создание преподавателем, выполнение студентом, автопроверка, ручная проверка по рубрике, статусы, дедлайн, обратная связь).
+16. Прогресс работает (XP, уровни, монеты, звёзды, streak, достижения, дашборд, радар навыков, слабые стороны, копилка, daily challenge, оценки, журнал).
+17. Видеоуроки и Animated Lessons работают (YouTube-fallback, субтитры, транскрипт, скорость).
+18. Teacher view и Parent view работают, права доступа соблюдены.
+19. Production build проходит (npm run build без ошибок и предупреждений, npm run preview открывается и работает).
+20. Проект готов к деплою на Vercel (vercel.json, SPA fallback, нет серверных зависимостей, нет секретов в репозитории).
+21. Доступность: проверены клавиатура, focus, ARIA, live-регионы, contrast, reduced motion, размеры целей.
+22. Контент: английский уровень A2–B1, нет грамматических ошибок в английских текстах, нет выдуманных технических фактов, нет кириллицы в узбекских текстах.
+23. README и документация полные и соответствуют фактическому коду.
+
+В конце выдай:
+(а) Итоговую таблицу самопроверки (раздел выше).
+(б) Краткую инструкцию запуска: npm install → npm run dev → npm run check → git init, commit, push → deploy в Vercel.
+(в) Список известных ограничений (честно: что работает только локально, что зависит от браузера, например Web Speech API) и рекомендации по следующим шагам (Supabase/Firebase, реальные видео, расширение контента, подключение аналитики).
+Если при самопроверке ты находишь ошибку — не просто сообщай о ней, а исправь код и выведи исправленные файлы целиком.
+
+НАЧНИ С ЭТАПА 1 ПРЯМО СЕЙЧАС.

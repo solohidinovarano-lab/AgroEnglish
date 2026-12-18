@@ -1,0 +1,6 @@
+{
+  "name": "AgroLingo: English for Agricultural Mechanization",
+  "description": "ESP learning platform for agricultural engineering students (A2-B1) with interactive lessons, adaptive quizzes, games, innovation lab, and teacher tools.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
